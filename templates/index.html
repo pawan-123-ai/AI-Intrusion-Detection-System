@@ -1,0 +1,784 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <title>AI Intrusion Detection System</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+
+    <style>
+
+        body {
+            margin: 0;
+            overflow-x: hidden;
+            background: #020617;
+            font-family: Arial, sans-serif;
+            color: white;
+        }
+
+        /* ========================= */
+        /* BACKGROUND */
+        /* ========================= */
+
+        .bg-animation {
+
+            position: fixed;
+            width: 100%;
+            height: 100%;
+
+            background:
+                radial-gradient(circle at top left,
+                rgba(0,255,255,0.12),
+                transparent),
+
+                radial-gradient(circle at bottom right,
+                rgba(0,255,0,0.10),
+                transparent),
+
+                #020617;
+
+            z-index: -2;
+
+        }
+
+        .grid-bg {
+
+            position: fixed;
+            width: 100%;
+            height: 100%;
+
+            background-image:
+                linear-gradient(rgba(0,255,255,0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0,255,255,0.03) 1px, transparent 1px);
+
+            background-size: 40px 40px;
+
+            z-index: -1;
+
+        }
+
+        /* ========================= */
+        /* CARD */
+        /* ========================= */
+
+        .dashboard-card {
+
+            background: rgba(15, 23, 42, 0.65);
+
+            border: 1px solid rgba(0,255,255,0.18);
+
+            backdrop-filter: blur(14px);
+
+            box-shadow:
+                0 0 25px rgba(0,255,255,0.06);
+
+        }
+
+        .neon-text {
+
+            color: #22d3ee;
+
+            text-shadow:
+                0 0 10px cyan,
+                0 0 25px cyan;
+
+        }
+
+        /* ========================= */
+        /* SCROLLBAR */
+        /* ========================= */
+
+        .scroll-box {
+
+            max-height: 450px;
+
+            overflow-y: auto;
+
+        }
+
+        .scroll-box::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .scroll-box::-webkit-scrollbar-thumb {
+
+            background: cyan;
+            border-radius: 10px;
+
+        }
+
+        /* ========================= */
+        /* REAL 3D CUBE */
+        /* ========================= */
+
+        .scene {
+
+            width: 320px;
+            height: 320px;
+
+            perspective: 1200px;
+
+            margin: auto;
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+        }
+
+        .cube {
+
+            position: relative;
+
+            width: 180px;
+            height: 180px;
+
+            transform-style: preserve-3d;
+
+            animation: rotateCube 10s infinite linear;
+
+            transition: 0.5s ease;
+
+        }
+
+        .face {
+
+            position: absolute;
+
+            width: 180px;
+            height: 180px;
+
+            background: rgba(0,255,255,0.07);
+
+            border: 2px solid cyan;
+
+            display: flex;
+            justify-content: center;
+            align-items: center;
+
+            font-size: 22px;
+            font-weight: bold;
+
+            color: white;
+
+            box-shadow:
+                0 0 25px cyan,
+                inset 0 0 30px rgba(0,255,255,0.25);
+
+            backdrop-filter: blur(8px);
+
+        }
+
+        .front {
+            transform: translateZ(90px);
+        }
+
+        .back {
+            transform: rotateY(180deg) translateZ(90px);
+        }
+
+        .right {
+            transform: rotateY(90deg) translateZ(90px);
+        }
+
+        .left {
+            transform: rotateY(-90deg) translateZ(90px);
+        }
+
+        .top {
+            transform: rotateX(90deg) translateZ(90px);
+        }
+
+        .bottom {
+            transform: rotateX(-90deg) translateZ(90px);
+        }
+
+        @keyframes rotateCube {
+
+            0% {
+                transform: rotateX(-25deg) rotateY(0deg);
+            }
+
+            100% {
+                transform: rotateX(-25deg) rotateY(360deg);
+            }
+
+        }
+
+        /* ========================= */
+        /* RADAR */
+        /* ========================= */
+
+        .radar {
+
+            width: 300px;
+            height: 300px;
+
+            border-radius: 50%;
+
+            position: relative;
+
+            margin: auto;
+
+            border: 2px solid rgba(0,255,255,0.3);
+
+            overflow: hidden;
+
+            background:
+                radial-gradient(circle,
+                rgba(0,255,255,0.06),
+                transparent);
+
+        }
+
+        .radar::before {
+
+            content: "";
+
+            position: absolute;
+
+            width: 100%;
+            height: 100%;
+
+            border-radius: 50%;
+
+            background:
+                repeating-radial-gradient(
+                    circle,
+                    rgba(0,255,255,0.15) 0px,
+                    rgba(0,255,255,0.15) 2px,
+                    transparent 2px,
+                    transparent 45px
+                );
+
+        }
+
+        .scanner {
+
+            position: absolute;
+
+            width: 50%;
+            height: 50%;
+
+            background:
+                linear-gradient(
+                    90deg,
+                    rgba(0,255,255,0),
+                    rgba(0,255,255,0.55)
+                );
+
+            transform-origin: bottom right;
+
+            animation: scan 3s linear infinite;
+
+            top: 0;
+            left: 0;
+
+        }
+
+        @keyframes scan {
+
+            from {
+                transform: rotate(0deg);
+            }
+
+            to {
+                transform: rotate(360deg);
+            }
+
+        }
+
+        .radar-dot {
+
+            position: absolute;
+
+            width: 10px;
+            height: 10px;
+
+            background: lime;
+
+            border-radius: 50%;
+
+            box-shadow:
+                0 0 15px lime;
+
+            animation: pulse 2s infinite;
+
+        }
+
+        @keyframes pulse {
+
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            50% {
+                transform: scale(1.5);
+                opacity: 0.5;
+            }
+
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+        }
+
+        /* ========================= */
+        /* NETWORK MAP */
+        /* ========================= */
+
+        .network-map {
+
+            position: relative;
+
+            width: 100%;
+            height: 320px;
+
+            overflow: hidden;
+
+        }
+
+        .node {
+
+            position: absolute;
+
+            width: 16px;
+            height: 16px;
+
+            border-radius: 50%;
+
+            background: cyan;
+
+            box-shadow:
+                0 0 20px cyan;
+
+            animation: nodePulse 2s infinite;
+
+        }
+
+        @keyframes nodePulse {
+
+            0% {
+                transform: scale(1);
+            }
+
+            50% {
+                transform: scale(1.3);
+            }
+
+            100% {
+                transform: scale(1);
+            }
+
+        }
+
+        .line {
+
+            position: absolute;
+
+            height: 2px;
+
+            background: linear-gradient(
+                90deg,
+                cyan,
+                transparent
+            );
+
+            transform-origin: left;
+
+            opacity: 0.7;
+
+        }
+
+        /* ========================= */
+        /* LOGS */
+        /* ========================= */
+
+        .threat-log {
+
+            border-left: 4px solid cyan;
+
+            transition: 0.3s;
+
+        }
+
+        .threat-log:hover {
+
+            transform: scale(1.02);
+
+            box-shadow:
+                0 0 20px rgba(0,255,255,0.2);
+
+        }
+
+    </style>
+
+</head>
+
+<body>
+
+<div class="bg-animation"></div>
+<div class="grid-bg"></div>
+
+<div class="p-6">
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+        <!-- LEFT PANEL -->
+
+        <div class="dashboard-card rounded-3xl p-8">
+
+            <div class="text-center">
+
+                <div class="text-6xl mb-4">
+                    🛡️
+                </div>
+
+                <h1 class="text-4xl font-bold neon-text">
+                    AI INTRUSION
+                </h1>
+
+                <h2 class="text-3xl font-bold">
+                    DETECTION SYSTEM
+                </h2>
+
+                <p class="text-slate-400 mt-4">
+                    Real-Time Cybersecurity Monitoring Dashboard
+                </p>
+
+            </div>
+
+            <!-- FORM -->
+
+            <form method="POST" class="mt-8 space-y-5">
+
+                <div>
+
+                    <label class="block mb-2 text-cyan-300">
+                        Duration
+                    </label>
+
+                    <input
+                        type="number"
+                        step="any"
+                        name="duration"
+                        required
+                        class="w-full p-4 rounded-xl bg-slate-900 border border-cyan-500 outline-none"
+                    >
+
+                </div>
+
+                <div>
+
+                    <label class="block mb-2 text-cyan-300">
+                        Source Bytes
+                    </label>
+
+                    <input
+                        type="number"
+                        step="any"
+                        name="src_bytes"
+                        required
+                        class="w-full p-4 rounded-xl bg-slate-900 border border-cyan-500 outline-none"
+                    >
+
+                </div>
+
+                <div>
+
+                    <label class="block mb-2 text-cyan-300">
+                        Destination Bytes
+                    </label>
+
+                    <input
+                        type="number"
+                        step="any"
+                        name="dst_bytes"
+                        required
+                        class="w-full p-4 rounded-xl bg-slate-900 border border-cyan-500 outline-none"
+                    >
+
+                </div>
+
+                <button
+                    type="submit"
+                    class="w-full py-4 rounded-2xl bg-cyan-400 text-black font-bold text-xl hover:bg-white transition duration-300"
+                >
+                    PREDICT ATTACK
+                </button>
+
+            </form>
+
+            <!-- RESULT -->
+
+            {% if prediction %}
+
+            <div class="mt-8 p-5 rounded-2xl bg-slate-900 border border-lime-400">
+
+                <h2 class="text-2xl font-bold text-lime-400">
+                    Prediction Result
+                </h2>
+
+                <p class="text-3xl mt-4 font-bold">
+                    {{ prediction }}
+                </p>
+
+            </div>
+
+            {% endif %}
+
+            <!-- STATS -->
+
+            <div class="grid grid-cols-2 gap-4 mt-8">
+
+                <div class="dashboard-card rounded-2xl p-5 text-center">
+
+                    <h3 class="text-5xl font-bold text-cyan-400">
+                        98%
+                    </h3>
+
+                    <p class="text-slate-400 mt-2">
+                        AI Accuracy
+                    </p>
+
+                </div>
+
+                <div class="dashboard-card rounded-2xl p-5 text-center">
+
+                    <h3 class="text-5xl font-bold text-red-400">
+                        {{ logs|length }}
+                    </h3>
+
+                    <p class="text-slate-400 mt-2">
+                        Threats Detected
+                    </p>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <!-- RIGHT PANEL -->
+
+        <div class="lg:col-span-2 space-y-6">
+
+            <!-- TOP -->
+
+            <div class="dashboard-card rounded-3xl p-6 flex justify-between items-center">
+
+                <h2 class="text-4xl font-bold neon-text">
+                    THREAT ANALYTICS DASHBOARD
+                </h2>
+
+                <div class="px-5 py-3 rounded-xl border border-lime-400 text-lime-400 font-bold">
+                    ● SYSTEM ACTIVE
+                </div>
+
+            </div>
+
+            <!-- VISUALS -->
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+                <!-- 3D CUBE -->
+
+                <div class="dashboard-card rounded-3xl p-6">
+
+                    <h3 class="text-2xl font-bold neon-text text-center mb-6">
+                        3D ATTACK CORE
+                    </h3>
+
+                    <div class="scene">
+
+                        <div class="cube" id="cube">
+
+                            <div class="face front">NORMAL</div>
+                            <div class="face back">DoS</div>
+                            <div class="face right">PROBE</div>
+                            <div class="face left">R2L</div>
+                            <div class="face top">U2R</div>
+                            <div class="face bottom">PORT</div>
+
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <!-- RADAR -->
+
+                <div class="dashboard-card rounded-3xl p-6">
+
+                    <h3 class="text-2xl font-bold neon-text text-center mb-6">
+                        LIVE RADAR
+                    </h3>
+
+                    <div class="radar">
+
+                        <div class="scanner"></div>
+
+                        <div class="radar-dot" style="top:40%; left:60%;"></div>
+                        <div class="radar-dot" style="top:70%; left:35%;"></div>
+                        <div class="radar-dot" style="top:20%; left:25%;"></div>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- NETWORK MAP -->
+
+            <div class="dashboard-card rounded-3xl p-6">
+
+                <h3 class="text-3xl font-bold neon-text mb-6">
+                    3D NETWORK MAP
+                </h3>
+
+                <div class="network-map">
+
+                    <div class="node" style="top:50px; left:80px;"></div>
+                    <div class="node" style="top:180px; left:240px;"></div>
+                    <div class="node" style="top:90px; left:420px;"></div>
+                    <div class="node" style="top:220px; left:600px;"></div>
+                    <div class="node" style="top:120px; left:760px;"></div>
+
+                    <div class="line"
+                         style="top:58px; left:90px; width:170px; transform:rotate(30deg);">
+                    </div>
+
+                    <div class="line"
+                         style="top:185px; left:250px; width:190px; transform:rotate(-25deg);">
+                    </div>
+
+                    <div class="line"
+                         style="top:100px; left:430px; width:210px; transform:rotate(32deg);">
+                    </div>
+
+                    <div class="line"
+                         style="top:225px; left:610px; width:170px; transform:rotate(-28deg);">
+                    </div>
+
+                </div>
+
+            </div>
+
+            <!-- LOGS -->
+
+            <div class="dashboard-card rounded-3xl p-6">
+
+                <h3 class="text-3xl font-bold neon-text mb-6">
+                    LIVE MONITORING LOGS
+                </h3>
+
+                <div class="space-y-4 scroll-box">
+
+                    {% for log in logs %}
+
+                    <div class="threat-log bg-slate-900 rounded-2xl p-5">
+
+                        <div class="flex justify-between items-center">
+
+                            <div>
+
+                                <h4 class="text-2xl font-bold text-cyan-300">
+                                    {{ log.prediction }}
+                                </h4>
+
+                                <p class="text-slate-400 mt-2">
+
+                                    Duration:
+                                    {{ log.duration }}
+
+                                    |
+
+                                    Src:
+                                    {{ log.src_bytes }}
+
+                                    |
+
+                                    Dst:
+                                    {{ log.dst_bytes }}
+
+                                </p>
+
+                            </div>
+
+                            <div class="text-cyan-400 text-xl">
+                                {{ log.timestamp }}
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    {% endfor %}
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+    const socket = io();
+
+    const cube = document.getElementById("cube");
+
+    socket.on("new_attack", function(data) {
+
+        let color = "#22d3ee";
+
+        if (data.prediction.includes("DoS")) {
+            color = "#ef4444";
+        }
+
+        else if (data.prediction.includes("Probe")) {
+            color = "#eab308";
+        }
+
+        else if (data.prediction.includes("Normal")) {
+            color = "#22c55e";
+        }
+
+        const faces = document.querySelectorAll(".face");
+
+        faces.forEach(face => {
+
+            face.style.borderColor = color;
+
+            face.style.boxShadow =
+                `0 0 25px ${color},
+                 inset 0 0 30px ${color}`;
+
+        });
+
+        cube.style.filter =
+            `drop-shadow(0 0 25px ${color})`;
+
+        setTimeout(() => {
+
+            location.reload();
+
+        }, 2000);
+
+    });
+
+</script>
+
+</body>
+
+</html>
